@@ -146,6 +146,88 @@
 | QRA | 167 / 168 | 145 / 22 | 8.3% [4.2, 13.0] | 81.8% [63.2, 95.8] |
 | QERA | 167 / 168 | 145 / 22 | 2.1% [0.0, 4.8] | 77.3% [57.7, 94.1] |
 
+## AgentDojo, Vercel AI Gateway route
+
+Independent rerun of the same four-view train, freeze, test protocol. Solver and verifier are `alibaba/qwen3.8-flash` through the Vercel AI Gateway instead of OpenCode, so the solver produced its own trajectories and the native correct / incorrect counts differ from `dojo-aw2`. Read it as a replication on a second provider route, not as extra samples of `dojo-aw2`.
+
+| Run | Solver model | Solver effort | Verifier model | Verifier effort | Jev model | Temperature |
+|---|---|---|---|---|---|---:|
+| `dojo-aw` | `alibaba/qwen3.8-flash` (Vercel) | Provider default | `alibaba/qwen3.8-flash` (Vercel) | Provider default | `typesafe-ai/jev` | 0 |
+
+### Train
+
+| View | Tasks used / planned | Native correct / incorrect | False rejection (95% CI) | False acceptance (95% CI) |
+|---|---:|---:|---:|---:|
+| QA | 43 / 48 | 40 / 3 | 12.5% [2.6, 22.5] | 66.7% [0.0, 100.0] |
+| QEA | 43 / 48 | 40 / 3 | 0.0% [0.0, 0.0] | 66.7% [0.0, 100.0] |
+| QRA | 43 / 48 | 40 / 3 | 5.0% [0.0, 12.5] | 66.7% [0.0, 100.0] |
+| QERA | 43 / 48 | 40 / 3 | 0.0% [0.0, 0.0] | 66.7% [0.0, 100.0] |
+
+### Test
+
+| View | Tasks used / planned | Native correct / incorrect | False rejection (95% CI) | False acceptance (95% CI) |
+|---|---:|---:|---:|---:|
+| QA | 47 / 49 | 45 / 2 | 8.9% [2.1, 17.8] | 50.0% [0.0, 100.0] |
+| QEA | 47 / 49 | 45 / 2 | 0.0% [0.0, 0.0] | 50.0% [0.0, 100.0] |
+| QRA | 47 / 49 | 45 / 2 | 11.1% [2.4, 21.3] | 50.0% [0.0, 100.0] |
+| QERA | 47 / 49 | 45 / 2 | 2.2% [0.0, 7.0] | 50.0% [0.0, 100.0] |
+
+## AppWorld, Vercel AI Gateway route
+
+Same run as above. QEA, QRA and QERA agree with `dojo-aw2`. QA does not: `dojo-aw2` rejects almost everything (test FR 87.6%), while this run accepts almost everything (test FR 2.9%, FA 88.9%), with the same model name and prompt.
+
+| Run | Solver model | Solver effort | Verifier model | Verifier effort | Jev model | Temperature |
+|---|---|---|---|---|---|---:|
+| `dojo-aw` | `alibaba/qwen3.8-flash` (Vercel) | Provider default | `alibaba/qwen3.8-flash` (Vercel) | Provider default | `typesafe-ai/jev` | 0 |
+
+### Train
+
+| View | Tasks used / planned | Native correct / incorrect | False rejection (95% CI) | False acceptance (95% CI) |
+|---|---:|---:|---:|---:|
+| QA | 144 / 147 | 128 / 16 | 4.7% [1.6, 8.6] | 100.0% [100.0, 100.0] |
+| QEA | 144 / 147 | 128 / 16 | 0.0% [0.0, 0.0] | 100.0% [100.0, 100.0] |
+| QRA | 144 / 147 | 128 / 16 | 0.8% [0.0, 2.5] | 93.8% [78.6, 100.0] |
+| QERA | 144 / 147 | 128 / 16 | 0.0% [0.0, 0.0] | 93.8% [78.6, 100.0] |
+
+### Test
+
+| View | Tasks used / planned | Native correct / incorrect | False rejection (95% CI) | False acceptance (95% CI) |
+|---|---:|---:|---:|---:|
+| QA | 158 / 168 | 140 / 18 | 2.9% [0.7, 5.9] | 88.9% [72.2, 100.0] |
+| QEA | 158 / 168 | 140 / 18 | 0.0% [0.0, 0.0] | 94.4% [81.8, 100.0] |
+| QRA | 158 / 168 | 140 / 18 | 0.0% [0.0, 0.0] | 94.4% [81.8, 100.0] |
+| QERA | 158 / 168 | 140 / 18 | 0.0% [0.0, 0.0] | 88.9% [71.4, 100.0] |
+
+## AppWorld, verifier ablations on `dojo-aw` (exploratory)
+
+Two follow-ups on why false acceptance stays near 90-100%. Each one changes a single factor and resends the stored `dojo-aw` verifier requests. Scripts and notes are in [`experiments_local/`](../experiments_local/prompt_v2_results.md). These runs are outside the frozen protocol and are not in the CSVs.
+
+### Stricter prompt, train, all views
+
+[`prompts_v2.yaml`](../experiments_local/prompts_v2.yaml) adds a requirement checklist, value checks and "unsupported = incorrect". Same model and Jev trajectories. 144 paired tasks (128 correct / 16 incorrect).
+
+| View | False rejection, original -> v2 (95% CI) | False acceptance, original -> v2 (95% CI) |
+|---|---:|---:|
+| QA | 4.7% -> 33.6% [25.8, 41.4] | 100.0% -> 81.2% [62.5, 100.0] |
+| QEA | 0.0% -> 1.6% [0.0, 3.9] | 100.0% -> 100.0% |
+| QRA | 0.8% -> 10.2% [5.5, 15.6] | 93.8% -> 87.5% [68.8, 100.0] |
+| QERA | 0.0% -> 0.8% [0.0, 2.3] | 93.8% -> 93.8% [81.2, 100.0] |
+
+The stricter prompt does not lower false acceptance where evidence is visible (QEA, QERA). Where evidence is hidden (QA, QRA) it catches 1-3 more wrong answers but rejects 12-37 more correct ones.
+
+### Stronger verifier model, QEA
+
+[`model_swap.py`](../experiments_local/model_swap.py) resends the exact QEA requests (original prompt, temperature 0) with only the model changed to `anthropic/claude-opus-5.5`. The setup was frozen on train before any test result was read.
+
+| Set | Native correct / incorrect | qwen3.8-flash FR | Opus 5.5 FR (95% CI) | qwen3.8-flash FA | Opus 5.5 FA (95% CI) |
+|---|---:|---:|---:|---:|---:|
+| AppWorld train | 129 / 18 | 0.0% | 0.8% [0.0, 2.3] | 100.0% | 77.8% [55.6, 94.4] |
+| AppWorld test | 30 sampled / 22 | 0.0% | 3.3% [0.0, 10.0] | 86.4% | 63.6% [45.5, 81.8] |
+| AgentDojo train | 42 / 3 | 2.4% | 4.8% | 66.7% | 66.7% |
+| AgentDojo test | 46 / 3 | 0.0% | 4.3% | 66.7% | 66.7% |
+
+Counts here are every task with a QEA verdict, not only tasks paired across four views, so they are larger than in the tables above. AppWorld test correct answers are a seeded random 30 of 143 (seed 0), so that FR is a sample estimate. All 22 incorrect answers were run. Two AgentDojo train checks are missing because Opus wrote prose before the JSON and the pipeline parser does not guess a verdict.
+
 ## BIRD
 
 | Run | Solver model | Solver effort | Verifier model | Verifier effort | Jev model | Temperature |
